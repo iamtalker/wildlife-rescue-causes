@@ -13,6 +13,7 @@ D = json.loads(RAW)
 PAGE = (ROOT / 'index.html').read_text(encoding='utf-8')
 README = (ROOT / 'README.md').read_text(encoding='utf-8')
 C = D['cause']
+M = json.loads((ROOT / 'data/matched.json').read_text(encoding='utf-8'))
 
 
 class Rules(unittest.TestCase):
@@ -28,6 +29,22 @@ class Rules(unittest.TestCase):
     def test_interval_keeps_groups_together(self):
         flock = [{'end': '방생', 'event': 1}] * 50 + [{'end': '폐사', 'event': 2}] * 50
         self.assertEqual(build.interval(flock), [0, 100])
+
+
+class Matching(unittest.TestCase):
+    def test_species_mix_disappears(self):
+        try:
+            import matched
+        except ImportError:
+            self.skipTest('numpy 없음')
+        # 종마다 방생 비율이 원인과 상관없이 같으면(가 90%, 나 10%), 섞인 비율이 달라도 차이는 0이어야 한다
+        rows = []
+        for sp, cause, n, home in (('가', 'x', 40, 36), ('가', 'y', 10, 9), ('나', 'x', 10, 1), ('나', 'y', 40, 4)):
+            rows += [{'sp': sp, 'cause': cause, 'date': '2020-01', 'age': '', 'end': '방생' if i < home else '폐사',
+                      'event': (sp, cause, i)} for i in range(n)]
+        rnd = matched.np.random.default_rng(1)
+        self.assertEqual(matched.compare(rows, 'x', matched.KEYS['그대로'], rnd)[0], 48)
+        self.assertEqual(matched.compare(rows, 'x', matched.KEYS['같은 종'], rnd)[0], 0)
 
 
 class Numbers(unittest.TestCase):
@@ -56,6 +73,21 @@ class Numbers(unittest.TestCase):
         self.assertEqual((C['방음벽에 부딪힘']['n'][:2], D['hit'][2:]), ([109, 102], [569, 184]))
         self.assertEqual(dict(C['그물·울타리에 얽힘']['sp'])['고라니'], 131)
         for s in ('83마리 중 75마리', '559마리 중에서는 47마리', '109마리 중 102마리', '191마리 중 131마리', '130마리 중 71마리', '32%'):
+            self.assertIn(s, PAGE)
+
+    def test_matched(self):
+        def clear(k):
+            return all(M[k][t][2][0] > 0 or M[k][t][2][1] < 0 for t in ('같은 종', '같은 종·같은 달'))
+        self.assertEqual(len(M), 11)
+        self.assertEqual({k for k in M if not clear(k)}, {'유리에 부딪힘', '개선충 등 기생충', '끈끈이에 붙음'})
+        for k in M:                                      # 나이를 맞추어도 구분이 같다
+            lo, hi = M[k]['같은 종·같은 나이'][2]
+            self.assertEqual(lo > 0 or hi < 0, clear(k), k)
+        self.assertEqual((M['차에 치임']['같은 종'][0], M['차에 치임']['같은 종'][2]), (-46, [-51, -42]))
+        self.assertEqual((M['농수로에 빠짐']['같은 종'][0], M['농수로에 빠짐']['같은 종'][2]), (55, [44, 66]))
+        for k in M:                                      # 맞추기 전의 수는 첫 표와 같다
+            self.assertEqual(M[k]['그대로'][1], C[k]['n'][2])
+        for s in ('46%포인트 낮고', '55%포인트 높아'):
             self.assertIn(s, PAGE)
 
     def test_no_address(self):

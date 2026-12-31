@@ -38,7 +38,7 @@ def chungnam():
     for pid in fetch.CHUNGNAM:
         for r in read(pid):
             seen[r['접수번호']] = {'cause': cause(r['발생원인'], r['발생원인세부사항']), 'sp': r['동물국문명'], 'end': r['구조결과'],
-                               'date': r['구조일시'], 'event': (r['구조일시'], r['동물국문명'], r['발견주소'])}
+                               'date': r['구조일시'], 'age': r.get('동물연령', ''), 'event': (r['구조일시'], r['동물국문명'], r['발견주소'])}
     return list(seen.values())
 
 
