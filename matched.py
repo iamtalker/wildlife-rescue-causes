@@ -9,6 +9,7 @@ import build
 
 KEYS = {'그대로': lambda r: 0, '같은 종': lambda r: r['sp'], '같은 종·같은 달': lambda r: (r['sp'], r['date'][5:7]),
         '같은 종·같은 나이': lambda r: (r['sp'], r['age'])}   # 이것만 앞의 결과를 본 뒤에 더했다
+NO_AGE = '0년0월0일'   # 갓 난 새끼가 아니라 대부분 나이를 적지 않은 기록이다(README)
 TIMES = 1000
 
 
@@ -46,7 +47,11 @@ def main():
     rows = [r for r in build.chungnam() if r['end'] in build.ALIVE]
     names = [k for k, n in collections.Counter(r['cause'] for r in rows).items() if n >= 20 and not k.startswith('그 밖')]
     rnd = np.random.default_rng(1)
-    return {c: {k: compare(rows, c, f, rnd) for k, f in KEYS.items()} for c in names}
+    out = {c: {k: compare(rows, c, f, rnd) for k, f in KEYS.items()} for c in names}
+    known = [r for r in rows if r['age'] != NO_AGE]
+    for c in names:
+        out[c]['나이를 적은 것만'] = compare(known, c, KEYS['같은 종·같은 나이'], rnd)
+    return out
 
 
 if __name__ == '__main__':

@@ -90,6 +90,14 @@ class Numbers(unittest.TestCase):
         for s in ('46%포인트 낮고', '55%포인트 높아'):
             self.assertIn(s, PAGE)
 
+    def test_known_age_only(self):
+        for k in M:                                      # 나이를 적지 않은 기록을 빼도 구분이 같다
+            a, b = (M[k][t][2] for t in ('같은 종', '나이를 적은 것만'))
+            self.assertEqual(a[0] > 0 or a[1] < 0, b[0] > 0 or b[1] < 0, k)
+        self.assertEqual((M['차에 치임']['나이를 적은 것만'][0], M['농수로에 빠짐']['나이를 적은 것만'][0]), (-31, 35))
+        for s in ('31%포인트 낮고', '35%포인트 높습니다'):
+            self.assertIn(s, PAGE)
+
     def test_no_address(self):
         self.assertIsNone(re.search(r'[가-힣]+(시|군) [가-힣]+(읍|면|동|리)\b|\d{4}-\d{4}', RAW))
 
